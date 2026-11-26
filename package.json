@@ -1,0 +1,15 @@
+{
+  "name": "grand-auto-v",
+  "version": "0.2.0",
+  "description": "GRAND AUTO V: Братва Города — open-world 3D-игра (фанатская пародия на GTA) в одном HTML-файле",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "node tools/build.js",
+    "dev": "npx --yes serve -l 5173 ."
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "license": "MIT"
+}

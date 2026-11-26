@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRAND AUTO V — Братва Города</title>
+<style>
+@font-face { font-family:'RussoOne'; src: local('Russo One'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html,body { width:100%; height:100%; overflow:hidden; background:#000; font-family:'Russo One','Arial Black',Arial,sans-serif; }
+#gl { position:fixed; inset:0; width:100%; height:100%; display:block; cursor:crosshair; }
+.hudLayer { position:fixed; inset:0; pointer-events:none; z-index:10; }
+.panel { background:rgba(8,10,14,.62); border-radius:6px; padding:8px 12px; color:#fff; }
+
+/* ---- HUD правый верх ---- */
+#hudTR { position:absolute; top:12px; right:14px; text-align:right; }
+#money { font-size:clamp(20px,2.6vw,30px); color:#8ee06a; text-shadow:2px 2px 0 #0b3d0b, 0 0 8px rgba(0,0,0,.8); letter-spacing:1px; }
+#starsRow { margin-top:2px; font-size:clamp(18px,2.4vw,26px); letter-spacing:2px; }
+#starsRow .st { color:#2a2d33; text-shadow:1px 1px 0 #000; }
+#starsRow .st.on { color:#ffd23f; text-shadow:0 0 10px #ffb300,1px 1px 0 #5c3a00; }
+#starsRow.hot .st.on { animation:starFlash .7s infinite alternate; }
+@keyframes starFlash { from{opacity:1} to{opacity:.35} }
+#weaponsRow { margin-top:4px; display:flex; gap:5px; justify-content:flex-end; flex-wrap:wrap; }
+.wslot { background:rgba(0,0,0,.55); border:1px solid #3a3f46; border-radius:4px; padding:2px 7px; font-size:clamp(10px,1.1vw,13px); color:#9aa2ad; }
+.wslot.owned { color:#e8eef5; }
+.wslot.cur { border-color:#ffd23f; color:#ffd23f; background:rgba(60,45,0,.6); }
+
+/* ---- цель миссии слева сверху ---- */
+#objPanel { position:absolute; top:12px; left:14px; max-width:min(46vw,430px); border-left:4px solid #ffd23f; display:none; }
+#objTitle { font-size:clamp(13px,1.4vw,16px); color:#ffd23f; }
+#objText { font-size:clamp(12px,1.3vw,15px); margin-top:3px; line-height:1.35; }
+#objTimer { font-size:clamp(13px,1.4vw,16px); color:#ff8a5c; margin-top:3px; display:none; }
+
+/* ---- радар ---- */
+#radarWrap { position:absolute; left:14px; bottom:14px; width:210px; }
+#barsWrap { width:100%; margin-bottom:6px; }
+.barOuter { width:100%; height:9px; background:rgba(0,0,0,.6); border:1px solid #111; border-radius:3px; overflow:hidden; margin-bottom:4px; }
+.barInner { height:100%; width:100%; transition:width .15s linear; }
+#hpBar .barInner { background:linear-gradient(#7fe06a,#3f9e2f); }
+#arBar .barInner { background:linear-gradient(#6ab6e0,#2f6fa0); }
+#radarBox { width:210px; height:210px; border-radius:50%; border:3px solid rgba(10,12,16,.85); box-shadow:0 0 12px rgba(0,0,0,.7); overflow:hidden; position:relative; }
+#radar { width:100%; height:100%; display:block; }
+#radarBox.wanted { border-color:#ff5a3c; box-shadow:0 0 16px rgba(255,60,30,.8); }
+#speedBox { position:absolute; right:-4px; bottom:6px; background:rgba(8,10,14,.7); border-radius:5px; padding:3px 8px; color:#ffd23f; font-size:clamp(12px,1.3vw,15px); display:none; }
+#zoneName { position:absolute; left:0; top:-20px; font-size:11px; color:#cfd6de; text-shadow:1px 1px 0 #000; opacity:.85; }
+
+/* ---- подсказка / уведомления ---- */
+#prompt { position:absolute; left:50%; bottom:26px; transform:translateX(-50%); font-size:clamp(13px,1.5vw,17px); color:#fff; background:rgba(8,10,14,.66); border-radius:6px; padding:7px 16px; display:none; white-space:nowrap; }
+#prompt b { color:#ffd23f; }
+#toasts { position:absolute; left:50%; bottom:78px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:6px; width:max-content; max-width:92vw; }
+.toast { background:rgba(8,10,14,.78); color:#eef2f6; border-radius:6px; padding:7px 14px; font-size:clamp(12px,1.3vw,15px); animation:toastIn .25s ease-out; max-width:92vw; text-align:center; }
+.toast.money { color:#8ee06a; } .toast.bad { color:#ff7a6a; } .toast.gold { color:#ffd23f; }
+@keyframes toastIn { from{opacity:0; transform:translateY(10px)} to{opacity:1} }
+
+/* ---- прицел ---- */
+#crosshair { position:absolute; left:50%; top:50%; width:22px; height:22px; transform:translate(-50%,-50%); display:none; }
+#crosshair::before,#crosshair::after { content:''; position:absolute; background:#fff; box-shadow:0 0 2px #000; }
+#crosshair::before { left:50%; top:0; width:2px; height:100%; transform:translateX(-50%); clip-path:polygon(0 0,100% 0,100% 35%,0 35%,0 65%,100% 65%,100% 100%,0 100%); }
+#crosshair::after { top:50%; left:0; height:2px; width:100%; transform:translateY(-50%); clip-path:polygon(0 0,35% 0,35% 100%,0 100%,65% 0,100% 0,100% 100%,65% 100%); }
+
+/* ---- флэш урона ---- */
+#dmgFlash { position:fixed; inset:0; background:radial-gradient(ellipse at center, rgba(255,0,0,0) 40%, rgba(200,0,0,.55) 100%); opacity:0; pointer-events:none; z-index:9; }
+
+/* ---- полноэкранные экраны ---- */
+.screen { position:fixed; inset:0; z-index:30; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#fff; }
+#screenStart { background:radial-gradient(ellipse at 50% 30%, #1d2f52 0%, #0b1220 60%, #05070d 100%); }
+.bigTitle { font-size:clamp(38px,8vw,86px); color:#fff; text-shadow:0 4px 0 #101620, 0 0 30px rgba(120,170,255,.35); letter-spacing:2px; line-height:1; }
+.bigTitle .v { color:#ffd23f; }
+.subTitle { margin-top:6px; font-size:clamp(16px,2.6vw,26px); color:#7fd0ff; letter-spacing:4px; }
+.tagLine { margin-top:10px; font-size:clamp(11px,1.4vw,14px); color:#8a95a3; max-width:560px; line-height:1.5; }
+.controlsGrid { margin-top:22px; display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:6px 26px; max-width:760px; text-align:left; font-size:clamp(11px,1.25vw,14px); color:#c9d3de; background:rgba(0,0,0,.35); padding:14px 18px; border-radius:8px; }
+.controlsGrid b { color:#ffd23f; }
+.btn { pointer-events:auto; margin-top:22px; padding:13px 44px; font-family:inherit; font-size:clamp(16px,2vw,22px); letter-spacing:2px; color:#1a1200; background:linear-gradient(#ffd23f,#e8a50e); border:none; border-radius:6px; cursor:pointer; box-shadow:0 4px 0 #7a5800, 0 8px 20px rgba(0,0,0,.5); }
+.btn:hover { filter:brightness(1.12); }
+.btn.ghost { background:rgba(255,255,255,.08); color:#cfd6de; box-shadow:0 2px 0 rgba(0,0,0,.6); font-size:clamp(12px,1.4vw,15px); padding:9px 26px; margin-top:12px; }
+#screenPause, #screenHelp { background:rgba(4,6,10,.88); display:none; }
+#screenHelp .controlsGrid { max-height:56vh; overflow-y:auto; }
+
+/* ---- смерть / арест ---- */
+#screenDead { background:rgba(60,0,0,.55); display:none; }
+#screenBusted { background:rgba(0,10,60,.55); display:none; }
+.bigRed { font-size:clamp(44px,9vw,100px); color:#ff3b2f; text-shadow:0 0 30px #900, 4px 4px 0 #300; }
+.bigBlue { font-size:clamp(44px,9vw,100px); color:#4f8cff; text-shadow:0 0 30px #004, 4px 4px 0 #002; }
+.deadSub { margin-top:10px; font-size:clamp(14px,1.8vw,20px); color:#eee; }
+
+/* ---- модальные окна ---- */
+#modal { position:fixed; inset:0; z-index:40; background:rgba(3,5,9,.72); display:none; align-items:center; justify-content:center; }
+#modalBox { pointer-events:auto; width:min(92vw,520px); max-height:84vh; overflow-y:auto; background:linear-gradient(#161c26,#10141c); border:1px solid #2c3644; border-radius:10px; padding:20px 22px; color:#e8eef5; box-shadow:0 10px 40px rgba(0,0,0,.7); }
+#modalTitle { font-size:clamp(17px,2.2vw,23px); color:#ffd23f; margin-bottom:10px; }
+#modalBody { font-size:clamp(13px,1.5vw,15px); line-height:1.55; color:#c9d3de; }
+#modalBody .shopItem { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; margin:7px 0; background:rgba(255,255,255,.05); border-radius:6px; }
+#modalBody .shopItem .nm { flex:1; text-align:left; }
+#modalBody .shopItem .pr { color:#8ee06a; white-space:nowrap; }
+#modalBody button { pointer-events:auto; font-family:inherit; background:linear-gradient(#ffd23f,#e8a50e); border:none; border-radius:5px; padding:7px 16px; color:#1a1200; font-size:13px; cursor:pointer; }
+#modalBody button:disabled { background:#3a4149; color:#79828c; cursor:default; }
+#modalBody button.bye { background:rgba(255,255,255,.1); color:#cfd6de; }
+#modalBtns { margin-top:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+#modalBtns button { pointer-events:auto; font-family:inherit; background:linear-gradient(#ffd23f,#e8a50e); border:none; border-radius:6px; padding:10px 26px; color:#1a1200; font-size:15px; cursor:pointer; }
+#modalBtns button.bye { background:rgba(255,255,255,.12); color:#cfd6de; }
+.legend { text-align:left; font-size:12px; color:#aeb8c4; line-height:1.7; }
+.legend .dot { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+
+#fatal { position:fixed; inset:0; z-index:99; background:#0a0c10; color:#ff7a6a; display:none; align-items:center; justify-content:center; font-size:16px; text-align:center; padding:20px; }
+@media (max-width:640px){ #radarWrap{ width:150px; } #radarBox{ width:150px; height:150px; } }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="dmgFlash"></div>
+
+<div class="hudLayer" id="hud">
+  <div id="hudTR">
+    <div id="money">$500</div>
+    <div id="starsRow"><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span><span class="st">★</span></div>
+    <div id="weaponsRow"></div>
+  </div>
+  <div id="objPanel" class="panel"><div id="objTitle"></div><div id="objText"></div><div id="objTimer"></div></div>
+  <div id="radarWrap">
+    <div id="zoneName"></div>
+    <div id="barsWrap">
+      <div class="barOuter" id="hpBar"><div class="barInner"></div></div>
+      <div class="barOuter" id="arBar"><div class="barInner"></div></div>
+    </div>
+    <div id="radarBox"><canvas id="radar" width="210" height="210"></canvas><div id="speedBox">0 км/ч</div></div>
+  </div>
+  <div id="prompt"></div>
+  <div id="toasts"></div>
+  <div id="crosshair"></div>
+</div>
+
+<div class="screen" id="screenStart">
+  <div class="bigTitle">GRAND AUTO <span class="v">V</span></div>
+  <div class="subTitle">БРАТВА ГОРОДА</div>
+  <div class="tagLine">Открытый 3D-город: миссии, оружие, полиция и звёзды розыска, трафик, пешеходы, подработки — таксист, курьер и скупка угнанных машин. Фанатская пародия, сделанная ради шутки.</div>
+  <div class="controlsGrid">
+    <div><b>WASD</b> — движение / машина</div><div><b>Shift</b> — бег</div>
+    <div><b>Мышь</b> — камера, <b>ПКМ</b> — прицел</div><div><b>ЛКМ</b> — стрелять / бить</div>
+    <div><b>E</b> — сесть/выйти, магазины</div><div><b>Space</b> — прыжок / ручник</div>
+    <div><b>1–4 / колесо</b> — оружие</div><div><b>T</b> — смена в такси</div>
+    <div><b>H</b> — гудок</div><div><b>M</b> — звук вкл/выкл</div>
+    <div><b>Esc</b> — пауза</div><div><b>Жёлтая метка «V»</b> — миссии</div>
+  </div>
+  <button class="btn" id="btnPlay">ИГРАТЬ</button>
+  <button class="btn ghost" id="btnContinue" style="display:none">ПРОДОЛЖИТЬ СОХРАНЕНИЕ</button>
+  <div class="tagLine" style="margin-top:18px">Рекомендуется ПК с мышью и клавиатурой. Прогресс сохраняется автоматически.</div>
+</div>
+
+<div class="screen" id="screenPause">
+  <div class="bigTitle" style="font-size:clamp(28px,5vw,52px)">ПАУЗА</div>
+  <button class="btn" id="btnResume">ПРОДОЛЖИТЬ</button>
+  <button class="btn ghost" id="btnHelp">УПРАВЛЕНИЕ И КАРТА</button>
+  <button class="btn ghost" id="btnReset">СБРОСИТЬ СОХРАНЕНИЕ</button>
+</div>
+
+<div class="screen" id="screenHelp">
+  <div class="bigTitle" style="font-size:clamp(22px,4vw,40px)">СПРАВКА</div>
+  <div class="controlsGrid" id="helpGrid"></div>
+  <div class="legend" id="legendBox" style="margin-top:14px; max-width:560px"></div>
+  <button class="btn" id="btnHelpBack">НАЗАД</button>
+</div>
+
+<div class="screen" id="screenDead"><div class="bigRed">ТЫ МЁРТВ</div><div class="deadSub" id="deadSub">Больница выставила счёт −$300</div></div>
+<div class="screen" id="screenBusted"><div class="bigBlue">ПОЙМАН</div><div class="deadSub" id="bustedSub">Взятка участковому −$400</div></div>
+
+<div id="modal"><div id="modalBox"><div id="modalTitle"></div><div id="modalBody"></div><div id="modalBtns"></div></div></div>
+<div id="fatal"><div>Не удалось загрузить 3D-движок.<br>Проверь, что файл открыт целиком и есть интернет (для первого запуска).</div></div>
