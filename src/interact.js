@@ -20,11 +20,22 @@ import { chopCheck, startCourier, startChop } from './jobs.js';
 
 import { openGunShop, openFoodShop, openHosp, openSpray } from './shops.js';
 
+import { startRobbery } from './shops.js';
+
 import { talkGiver } from './missions.js';
 
 function updatePrompt() {
   let pr = null, act = null;
   const pp = playerPos();
+  // идёт ограбление — показываем прогресс
+  if (G.rob) {
+    const pct = Math.round((1 - G.rob.t / G.rob.t0) * 100);
+    pr = '<b>ГРАБИМ КАССУ: ' + pct + '%</b> — не отходи, или сорвёшь!';
+    G.curInteract = null;
+    const el = document.getElementById('prompt');
+    if (pr) { el.innerHTML = pr; el.style.display = 'block'; } else el.style.display = 'none';
+    return;
+  }
   if (G.inCar) {
     // спрей доступен прямо из машины
     let sprayed = false;
@@ -59,6 +70,10 @@ function updatePrompt() {
       else if (kind === 'taxi') { pr = 'Сядь в жёлтое такси и нажми <b>T</b> — смена таксиста'; }
       else if (kind === 'pizza') { pr = '<b>E</b> — подработка курьером'; act = startCourier; }
       else if (kind === 'chop') { pr = '<b>E</b> — Гараж-Скупка: угнать машину на заказ'; act = startChop; }
+      else if (kind === 'market') {
+        pr = '<b>E</b> — ограбить «Продукты 24» (будет ★★★!)';
+        act = () => startRobbery(best);
+      }
     } else {
       let car = null, cd = 3.5;
       for (const c of G.cars) {

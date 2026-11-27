@@ -32,7 +32,13 @@ import { doInteract, tryEnterExitCar } from './interact.js';
 
 import { openGunShop } from './shops.js';
 
+import { robberyUpdate } from './shops.js';
+
 import { updateFxAndMarkers, updateDayNight } from './daynight.js';
+
+import { initWeather, updateWeather } from './weather.js';
+
+import { updateHeli } from './heli.js';
 
 import { drawRadar } from './radar.js';
 
@@ -50,13 +56,16 @@ function animate(now) {
     for (const c of G.cops.slice()) copAI(c, dt);
     for (const e of G.enemies.slice()) gangAI(e, dt);
     updateWanted(dt);
+    updateHeli(dt);
     updateSpawns(dt);
     missionUpdate(dt);
     taxiUpdate(dt);
     courierUpdate(dt);
     pickupUpdate(dt);
+    robberyUpdate(dt);
     updateFxAndMarkers(dt);
     updateDayNight(dt);
+    updateWeather(dt);
     updateCamera(dt);
     updateHud(dt);
     drawRadar(dt);
@@ -76,6 +85,7 @@ function boot() {
   cacheHud();
   makePlayer();
   buildWorld();
+  initWeather();
   initWorldPickups();
   G.weapons = { fist: { owned: true, ammo: Infinity } };
   G.player.mesh.position.set(10, 0, 30);
@@ -92,6 +102,6 @@ function boot() {
 
 /* Отладочный мост: доступ к ядру из консоли (для тестов и моддеров) */
 
-window.GA5 = { G, INPUT, AU, playerPos, dist2d, clamp, addHeat, doInteract, tryEnterExitCar, selectWeapon, taxiToggle, startCourier, startChop, talkGiver, openGunShop, respawn, saveGame, loadGame };
+window.GA5 = { G, INPUT, AU, playerPos, dist2d, clamp, addHeat, doInteract, tryEnterExitCar, selectWeapon, taxiToggle, startCourier, startChop, talkGiver, openGunShop, respawn, saveGame, loadGame, updateWeather, updateHeli, robberyUpdate };
 
 boot();

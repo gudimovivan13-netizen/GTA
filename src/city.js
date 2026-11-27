@@ -11,6 +11,7 @@ import { makeHuman, spawnParkedCar, addPickup } from './entities.js';
 var SPECIALS = {
   '40|40': 'gun', '-40|40': 'food', '120|-40': 'hosp', '-40|-120': 'police',
   '40|-120': 'spray', '120|40': 'taxi', '-120|-40': 'pizza', '-120|120': 'chop',
+  '-280|40': 'market', '200|-280': 'market', '-200|200': 'market',
 };
 
 var POI_DEF = {
@@ -22,11 +23,13 @@ var POI_DEF = {
   taxi:   { name: 'Таксопарк №1',          color: 0xffd23f, mx: 90,  mz: 40,   col: '#ffd23f' },
   pizza:  { name: 'Пиццерия «Марио»',      color: 0xff8ac2, mx: -90, mz: -40,  col: '#ff8ac2' },
   chop:   { name: 'Гараж-Скупка',          color: 0xb0b8c4, mx: -90, mz: 120,  col: '#b0b8c4' },
+  market: { name: 'Продукты 24',            color: 0xffb347, mx: 0,    mz: 0,    col: '#ffb347' },
 };
 
 var SPECIAL_BOX = {
   gun: 0x4a4f57, food: 0x7a4a2f, hosp: 0xcfd4da, police: 0x3a4a6b,
   spray: 0x2f6f6a, taxi: 0x57534a, pizza: 0x8a3a4a, chop: 0x4a443f,
+  market: 0x2e5a3a,
 };
 
 var SPECIAL_SIGN = {
@@ -34,6 +37,7 @@ var SPECIAL_SIGN = {
   hosp: ['+ ГОСПИТАЛЬ +', '#e8e8e8', '#d02a2a'], police: ['ПОЛИЦИЯ', '#16223a', '#7fb2ff'],
   spray: ['АВТОСПРЕЙ', '#0e3030', '#7fe8e0'], taxi: ['ТАКСОПАРК', '#26241c', '#ffd23f'],
   pizza: ['ПИЦЦЕРИЯ', '#3a1420', '#ff9ac8'], chop: ['СКУПКА АВТО', '#1c1916', '#c9d3de'],
+  market: ['ПРОДУКТЫ 24', '#14261a', '#ffd23f'],
 };
 
 function getZoneName(x, z) {
@@ -91,6 +95,7 @@ function addBuilding(x, z, w, d, h, matIdx) {
 
 var SIGN_FACES = {
   gun: -1, food: 1, hosp: -1, police: 1, spray: -1, taxi: -1, pizza: 1, chop: -1,
+  market: 1,
 };
 
 function buildSpecialBlock(bx, bz, kind) {
@@ -110,11 +115,13 @@ function buildSpecialBlock(bx, bz, kind) {
   sign.rotation.y = face * Math.PI / 2;
   scene.add(sign);
   // маркер входа
+  const mx = kind === 'market' ? bx + 10 : def.mx;
+  const mz = kind === 'market' ? bz : def.mz;
   const m = makeMarkerMesh(def.color);
-  m.position.set(def.mx, 0.8, def.mz);
+  m.position.set(mx, 0.8, mz);
   scene.add(m);
-  G.markers.push({ mesh: m, x: def.mx, z: def.mz, r: 2.6, poi: kind });
-  G.pois[kind] = { x: def.mx, z: def.mz, name: def.name };
+  G.markers.push({ mesh: m, x: mx, z: mz, r: 2.6, poi: kind, robCd: 0 });
+  G.pois[kind] = { x: mx, z: mz, name: def.name };
 }
 
 function buildParkBlock(bx, bz) {

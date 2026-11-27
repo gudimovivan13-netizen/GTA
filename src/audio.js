@@ -1,6 +1,6 @@
 /* Синтез звука на WebAudio (без файлов) */
 
-import { G } from './state.js';
+import { G, clamp } from './state.js';
 
 var AU = {
   ctx: null, master: null, noiseBuf: null,
@@ -81,6 +81,43 @@ var AU = {
     if (!on && this.sirenOsc) { const o = this.sirenOsc; this.sirenOsc = null; try { o.stop(); } catch (e) {} }
   },
   sirenTick(t) { if (this.sirenOsc) this.sirenOsc.frequency.value = (Math.floor(t * 2.2) % 2) ? 960 : 680; },
+  thunder() { this.noise(2.4, 220, 0.5); this.tone(72, 28, 1.9, 'sine', 0.32); },
+  rainSet(v) {
+    if (!this.ctx) return;
+    if (v > 0.02 && !this.rainSrc) {
+      this.rainSrc = this.ctx.createBufferSource(); this.rainSrc.buffer = this.noiseBuf; this.rainSrc.loop = true;
+      const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.4;
+      this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0;
+      this.rainSrc.connect(f); f.connect(this.rainGain); this.rainGain.connect(this.master); this.rainSrc.start();
+    }
+    if (this.rainSrc) {
+      this.rainGain.gain.value = 0.045 * v;
+      if (v <= 0.02) { const s = this.rainSrc; this.rainSrc = null; try { s.stop(); } catch (e) {} }
+    }
+  },
+  heliSet(on) {
+    if (!this.ctx) return;
+    if (on && !this.heliSrc) {
+      this.heliSrc = this.ctx.createBufferSource(); this.heliSrc.buffer = this.noiseBuf; this.heliSrc.loop = true;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 190;
+      this.heliGain = this.ctx.createGain(); this.heliGain.gain.value = 0;
+      this.heliOsc = this.ctx.createOscillator(); this.heliOsc.type = 'sawtooth'; this.heliOsc.frequency.value = 31;
+      this.heliOscGain = this.ctx.createGain(); this.heliOscGain.gain.value = 0.35;
+      this.heliSrc.connect(f); f.connect(this.heliGain);
+      this.heliOsc.connect(this.heliOscGain); this.heliOscGain.connect(this.heliGain);
+      this.heliGain.connect(this.master);
+      this.heliSrc.start(); this.heliOsc.start();
+    }
+    if (!on && this.heliSrc) {
+      const s = this.heliSrc, o = this.heliOsc; this.heliSrc = null; this.heliOsc = null;
+      try { s.stop(); } catch (e) {} try { o.stop(); } catch (e) {}
+    }
+  },
+  heliTick(t, dist) {
+    if (!this.heliGain) return;
+    const near = clamp(0.16 - dist * 0.0011, 0.02, 0.16);
+    this.heliGain.gain.value = near * (0.65 + 0.35 * Math.sin(t * 34));
+  },
 };
 
 export { AU };

@@ -7,6 +7,7 @@ import { playerPos } from './player.js';
 import { WEAPON_ORDER } from './combat.js';
 
 function saveGame() {
+  if (G.hp <= 0) return; // не сохраняем мёртвого игрока
   try {
     const s = {
       money: G.money, hp: G.hp, armor: G.armor, dayT: G.dayT,
@@ -26,7 +27,7 @@ function loadGame() {
     const s = JSON.parse(raw);
     G.money = s.money !== undefined ? s.money : 500;
     G.moneyShown = G.money;
-    G.hp = s.hp !== undefined ? s.hp : 100;
+    G.hp = s.hp !== undefined ? clamp(s.hp, 1, 100) : 100;
     G.armor = s.armor || 0;
     G.dayT = s.dayT || 9 / 24;
     G.curWeapon = 'fist';

@@ -20,6 +20,8 @@ import { spawnFootCop, nextJunction, addFx, spawnPed, spawnTrafficCar } from './
 
 import { pointInColliders } from './city.js';
 
+import { gripNow } from './weather.js';
+
 function animateHuman(h, spd, dt) {
   const parts = h.mesh.userData.parts;
   const sw = Math.sin(h.walkPhase || 0) * clamp(spd / 4, 0, 1) * 0.6;
@@ -220,7 +222,7 @@ function trafficAI(car, dt) {
     if (car.blockedT > 2.6 && car.honkT <= 0 && dist2d(pos.x, pos.z, playerPos().x, playerPos().z) < 55) { AU.horn(); car.honkT = 7; }
   } else {
     car.blockedT = 0;
-    throttle = car.speed < 11 ? 0.9 : 0;
+    throttle = car.speed < 11 * gripNow() ? 0.9 : 0;
   }
   car.honkT -= dt;
   stepCarPhysics(car, dt, throttle, steer, false);

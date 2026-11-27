@@ -19,10 +19,12 @@ src/index.js  →  src/main.js  (boot + animate)
  city.js ── entities.js ── physics.js        (мир и модели)
     │             │
  ai.js ─ combat.js ─ player.js ─ wanted.js   (симуляция)
+    │             │
+    │          heli.js  (вертолёт 4–5★)
     │
  jobs.js ─ shops.js ─ interact.js ─ missions.js (геймплей-сервисы)
     │
- hud.js ─ radar.js ─ ui.js ─ save.js ─ daynight.js  (интерфейс)
+ hud.js ─ radar.js ─ ui.js ─ save.js ─ daynight.js ─ weather.js  (интерфейс/атмосфера)
 ```
 
 Циклические импорты между модулями допустимы и используются осознанно:
@@ -38,9 +40,11 @@ src/index.js  →  src/main.js  (boot + animate)
    (движение, прыжок, анимация, `tryFirePlayer`).
 2. **Мир**: `updateCars` (трафик/полиция/убегающие), `pedAI`, `copAI`, `gangAI`.
 3. **Системы**: `updateWanted` (спавн патрулей, сирена, спад розыска),
-   `updateSpawns` (пешеходы/трафик вокруг игрока), `missionUpdate`,
-   `taxiUpdate`, `courierUpdate`, `pickupUpdate`.
-4. **Визуал**: `updateFxAndMarkers`, `updateDayNight`, `updateCamera`,
+   `updateHeli` (вертолёт на 4–5★), `updateSpawns` (пешеходы/трафик вокруг
+   игрока), `missionUpdate`, `taxiUpdate`, `courierUpdate`, `pickupUpdate`,
+   `robberyUpdate` (таймер ограбления).
+4. **Визуал**: `updateFxAndMarkers`, `updateDayNight`, `updateWeather`
+   (идёт после daynight — перекрывает туман и цвет неба), `updateCamera`,
    `updateHud` (включая `updatePrompt` для подсказки «E — ...»), `drawRadar`.
 5. Автосохранение раз в 12 секунд.
 

@@ -14,6 +14,8 @@ import { AU } from './audio.js';
 
 import { addFx } from './entities.js';
 
+import { gripNow } from './weather.js';
+
 function rayAABB(ox, oy, oz, dx, dy, dz, box, tMax) {
   let tmin = 0, tmax = tMax;
   const mins = [box.x1, 0, box.z1], maxs = [box.x2, box.h || 30, box.z2];
@@ -84,8 +86,11 @@ function stepCarPhysics(car, dt, throttle, steer, hand) {
   }
   if (hand) car.speed -= Math.sign(car.speed) * Math.min(Math.abs(car.speed), 16 * dt);
   if (car.blown) car.speed = 0;
-  // поворот
-  car.yaw += steer * 2.35 * clamp(car.speed / 7, -1, 1) * (hand ? 1.5 : 1) * dt;
+  // сцепление: на дожде руль вялый, машину тянет в занос
+  const grip = gripNow();
+  const slide = car.speed > 14 && grip < 0.9 && Math.abs(steer) > 0.3 && !hand;
+  car.yaw += steer * 2.35 * clamp(car.speed / 7, -1, 1) * (hand ? 1.5 : 0.55 + 0.45 * grip) * dt;
+  if (slide) car.yaw += Math.sign(steer) * 0.55 * clamp(Math.abs(car.speed) / 26, 0, 1) * (1 - grip) * 2 * dt;
   car.steerVis = lerp(car.steerVis, steer * 0.42, 1 - Math.exp(-dt * 8));
   // движение
   const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
@@ -107,6 +112,7 @@ function stepCarPhysics(car, dt, throttle, steer, hand) {
   x = clamp(x, -CFG.BOUND, CFG.BOUND); z = clamp(z, -CFG.BOUND, CFG.BOUND);
   const dx = x - car.mesh.position.x, dz = z - car.mesh.position.z;
   car.mesh.position.x = x; car.mesh.position.z = z;
+  if (slide && Math.random() < dt * 9) addFx('smoke', x - fx * 1.4, 0.16, z - fz * 1.4, 0.35, 0.4, 0.6);
   // машины ↔ машины
   for (const o of G.cars) {
     if (o === car) continue;

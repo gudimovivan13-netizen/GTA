@@ -24,6 +24,8 @@ import { scareArea, scarePed } from './ai.js';
 
 import { missionOnGangKilled } from './missions.js';
 
+import { getHeli, heliHit } from './heli.js';
+
 var WEAPONS = {
   fist:   { name: 'Кулаки',            slot: 1, melee: true, dmg: 12, cd: 0.42 },
   pistol: { name: 'Пистолет',          slot: 2, dmg: 26, cd: 0.34, spread: 0.018, auto: false, price: 400,  ammoPrice: 60,  ammoPack: 24, range: 130 },
@@ -123,6 +125,13 @@ function aimAssist(origin, dir) {
     }
   };
   scan(G.cops); scan(G.enemies);
+  const H = getHeli();
+  if (H && H.crashT <= 0) {
+    const hp = H.mesh.position;
+    const to = new THREE.Vector3(hp.x - origin.x, hp.y + 0.6 - origin.y, hp.z - origin.z);
+    const d = to.length();
+    if (d < 120) { to.normalize(); const dot = to.dot(dir); if (dot > bestDot) { bestDot = dot; best = H; } }
+  }
   return best;
 }
 
@@ -153,6 +162,13 @@ function fireBullet(origin, dir, dmg, shooter) {
     }
   };
   scanHum(G.peds); scanHum(G.cops); scanHum(G.enemies);
+  // вертолёт — крупная цель в небе, только пули игрока
+  const H = getHeli();
+  if (byPlayer && H && H.crashT <= 0) {
+    const hp = H.mesh.position;
+    const t = raySphere(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, hp.x, hp.y + 0.6, hp.z, 3.1);
+    if (t !== null && t < tHit) { tHit = t; hitKind = 'heli'; }
+  }
   if (!byPlayer && !G.player.dead) {
     const pp = G.player.mesh.position;
     const t = raySphere(origin.x, origin.y, origin.z, dir.x, dir.y, dir.z, pp.x, pp.y + 0.95, pp.z, 0.55);
@@ -174,6 +190,8 @@ function fireBullet(origin, dir, dmg, shooter) {
   } else if (hitKind === 'player') {
     damagePlayer(dmg, 'cop');
     addFx('blood', hx, hy, hz, 0.3, 0.3);
+  } else if (hitKind === 'heli') {
+    heliHit(dmg * 1.3, hx, hy, hz);
   } else if (hitKind === 'wall') {
     addFx('spark', hx, hy, hz, 0.2, 0.15);
   }

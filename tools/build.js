@@ -8,8 +8,8 @@ const path = require('path');
 
 const ORDER = [
   'state', 'audio', 'input', 'gfx', 'city', 'entities', 'physics', 'ai',
-  'combat', 'player', 'wanted', 'interact', 'shops', 'jobs', 'missions',
-  'daynight', 'hud', 'radar', 'ui', 'save', 'main',
+  'combat', 'player', 'wanted', 'heli', 'interact', 'shops', 'jobs', 'missions',
+  'daynight', 'weather', 'hud', 'radar', 'ui', 'save', 'main',
 ];
 
 function stripModuleSyntax(text) {

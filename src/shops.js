@@ -1,14 +1,18 @@
-/* Магазины: оружейка, фастфуд, больница, автоспрей */
+/* Магазины: оружейка, фастфуд, больница, автоспрей + ограбления */
 
 import { AU } from './audio.js';
 
-import { G, fmtMoney } from './state.js';
+import { G, fmtMoney, dist2d, randi } from './state.js';
 
 import { showModal, closeModal } from './ui.js';
 
 import { notify, refreshWeaponRow } from './hud.js';
 
-import { clearWanted } from './wanted.js';
+import { clearWanted, addHeat } from './wanted.js';
+
+import { scareArea } from './ai.js';
+
+import { playerPos } from './player.js';
 
 import { saveGame } from './save.js';
 
@@ -91,4 +95,37 @@ function openSpray() {
      { label: 'Уйти', cls: 'bye', fn: closeModal }]);
 }
 
-export { openGunShop, openFoodShop, openHosp, openSpray };
+function startRobbery(mk) {
+  if (G.rob) return;
+  if (G.t < mk.robCd) { notify('Продукты 24 закрыты после проверки — приходи позже', 'bad'); return; }
+  const pp = playerPos();
+  G.rob = { mk, x: pp.x, z: pp.z, t: 3.2, t0: 3.2 };
+  AU.alarm();
+  scareArea(pp.x, pp.z, 30);
+  notify('ГРАБИМ КАССУ! Держись рядом, не дай сорвать', 'bad');
+}
+
+function robberyUpdate(dt) {
+  const rob = G.rob;
+  if (!rob) return;
+  const pp = playerPos();
+  if (dist2d(pp.x, pp.z, rob.x, rob.z) > 7.5) {
+    G.rob = null;
+    notify('Ограбление сорвано — кассу уже не открыть', 'bad');
+    return;
+  }
+  rob.t -= dt;
+  if (rob.t <= 0) {
+    const loot = randi(240, 620) + G.stars * 40;
+    G.money += loot;
+    addHeat(3.05, rob.x, rob.z);
+    AU.cash();
+    notify('В кармане ' + fmtMoney(loot) + '! Сработала тревога — уходи от погони!', 'gold');
+    rob.mk.robCd = G.t + 120;
+    G.rob = null;
+    G.stats.robberies = (G.stats.robberies || 0) + 1;
+    saveGame();
+  }
+}
+
+export { openGunShop, openFoodShop, openHosp, openSpray, startRobbery, robberyUpdate };

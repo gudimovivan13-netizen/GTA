@@ -25,6 +25,7 @@ var G = {
   weapons: { fist: { owned: true, ammo: Infinity } },
   missionIdx: 0, activeMission: null,
   job: { taxi: null, courier: null, chop: null },
+  rob: null,           // активное ограбление магазина
   packagesGot: 0,
   stats: { kills: 0, copKills: 0, missionsDone: 0, fares: 0, deliveries: 0, jacked: 0, carsBlown: 0 },
   muted: false,
